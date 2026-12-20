@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>トークン化預金デモ</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="demo-config.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="app" id="app" data-mode="plain">
+    <div class="mode-bar">
+      <span class="state-note" id="state-note" aria-live="polite"></span>
+      <span class="mode-right">
+        <span class="mode-switch" role="group" aria-label="デモ切替">
+          <button type="button" class="mode-btn active" data-mode-button="plain" aria-pressed="true">通常</button>
+          <button type="button" class="mode-btn" data-mode-button="allowlist" aria-pressed="false">allowlist</button>
+          <button type="button" class="mode-btn" data-mode-button="mpc" aria-pressed="false">MPC</button>
+        </span>
+      </span>
+    </div>
+
+    <main class="stage" id="stage">
+      <section class="composer" aria-label="トランザクション作成">
+        <article class="tx" id="ticket" data-ticket="composer" aria-label="トランザクション">
+          <div class="tx-head">
+            <span class="t">TRANSACTION</span>
+            <span class="no" id="tx-no">TX #001</span>
+          </div>
+          <div class="tx-rows">
+            <div class="row" data-field="instruction">
+              <span class="k">instruction</span>
+              <span class="v">transfer</span>
+            </div>
+            <div class="row" data-field="source">
+              <span class="k">source</span>
+              <span class="v">
+                <span class="select-wrap" id="src-select-wrap">
+                  <button type="button" class="select-btn" id="src-select" aria-haspopup="listbox" aria-expanded="false" aria-label="source A">
+                    <span class="select-value">A</span>
+                    <span class="caret" aria-hidden="true">▾</span>
+                  </button>
+                  <span class="select-menu" id="src-menu" role="listbox" aria-label="source"></span>
+                </span>
+              </span>
+            </div>
+            <div class="row" data-field="destination">
+              <span class="k">destination</span>
+              <span class="v">
+                <span class="select-wrap" id="dst-select-wrap">
+                  <button type="button" class="select-btn" id="dst-select" aria-haspopup="listbox" aria-expanded="false" aria-label="destination C">
+                    <span class="select-value">C</span>
+                    <span class="caret" aria-hidden="true">▾</span>
+                  </button>
+                  <span class="select-menu" id="dst-menu" role="listbox" aria-label="destination"></span>
+                </span>
+              </span>
+            </div>
+            <div class="row" data-field="amount">
+              <span class="k">amount</span>
+              <span class="v amount">
+                <input id="amount-input" type="text" inputmode="numeric" autocomplete="off" aria-label="amount" value="100">
+                <span class="unit">トークン</span>
+              </span>
+            </div>
+            <div class="row" data-field="signature">
+              <span class="k">signature</span>
+              <span id="signature-area"></span>
+            </div>
+          </div>
+          <p class="warn" id="amount-warn" role="alert">金額は1以上の整数で入力してください。</p>
+          <div class="stamp" data-stamp aria-hidden="true">FAILED</div>
+        </article>
+
+        <button type="button" class="send-btn" id="send-button" disabled>
+          <span>ネットワークへ送信</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <section class="actors" aria-label="署名の参加者">
+        <div class="actor actor-dynamic" data-actor="dynamic">
+          <span class="actor-name">Dynamic</span>
+          <span class="actor-status" aria-live="polite">待機中</span>
+        </div>
+        <div class="actor-gap" aria-hidden="true"></div>
+        <div class="actor actor-bank" data-actor="bank">
+          <span class="actor-name">銀行</span>
+          <span class="actor-status" aria-live="polite">待機中</span>
+        </div>
+      </section>
+
+      <section class="network" id="network" data-network aria-label="Solanaネットワーク">
+        <span class="net-name">SOLANA NETWORK</span>
+        <span class="net-status" id="net-status" aria-live="polite"></span>
+
+        <div class="landing" data-landing aria-hidden="true"></div>
+
+        <aside class="allow" id="allow-box" data-allow-box aria-label="allowlist" hidden>
+          <div class="allow-head">
+            <h2>allowlist</h2>
+          </div>
+          <ul class="allow-list" id="allow-list" data-allow-list aria-label="allowlistに登録されたアカウント"></ul>
+        </aside>
+
+        <div class="accounts" id="accounts" data-accounts></div>
+
+        <section class="history" aria-label="トランザクション履歴">
+          <h2>history</h2>
+          <ol class="history-list" id="history-list"></ol>
+        </section>
+      </section>
+
+      <svg class="wires" id="wires" aria-hidden="true">
+        <defs>
+          <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="marker-ink" d="M0,0 L10,5 L0,10 z"></path>
+          </marker>
+          <marker id="arrow-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="marker-ok" d="M0,0 L10,5 L0,10 z"></path>
+          </marker>
+          <marker id="arrow-ng" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="marker-ng" d="M0,0 L10,5 L0,10 z"></path>
+          </marker>
+        </defs>
+      </svg>
+    </main>
+  </div>
+</body>
+</html>

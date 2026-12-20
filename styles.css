@@ -1,0 +1,465 @@
+/* Static demo screen: Z字配置, ticket, actors column, allowlist,
+   accounts, history and the staging timings they imply. */
+  :root{
+    --bg:#e9eae8; --paper:#fbfbfa; --net:#f7f7f5;
+    --ink:#141615; --sub:#5c625f; --line:#141615; --hair:#c4c8c4; --faint:#e3e5e2;
+    --ok:#067647; --ok-bg:#e2f1e8; --ng:#b42318; --ng-bg:#f8e6e3;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0f1110; --paper:#1a1c1b; --net:#141615;
+      --ink:#eceeed; --sub:#a7ada9; --line:#eceeed; --hair:#3a3e3b; --faint:#262927;
+      --ok:#4cc38a; --ok-bg:#123527; --ng:#ff8a7a; --ng-bg:#3d1a15; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  .app{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    min-height:100vh;
+    padding:20px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:36px}
+  button:disabled{cursor:default}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* Z字配置: composer top-left, network right. The frame is capped and
+     centred so a wide screen adds outer margin, not stretched gaps. */
+  .stage{
+    max-width:1320px;margin:0 auto;position:relative;
+    display:grid;grid-template-columns:344px minmax(0,1fr);gap:28px;
+    align-items:start;
+  }
+  .composer,.network{position:relative;z-index:1;min-width:0}
+  /* Composer card top aligns with the landing slot top inside the network
+     (36px network padding), so the ticket starts on the same baseline. */
+  .composer{padding-top:36px}
+
+  /* ---------- transaction ticket ---------- */
+  .tx{
+    position:relative;background:var(--paper);border:1.5px solid var(--line);border-radius:2px;
+    box-shadow:7px 7px 0 var(--line);padding-bottom:14px;overflow:hidden;
+  }
+  .tx.ghost{box-shadow:none;border-style:dashed;border-color:var(--hair);background:transparent}
+  .tx.ghost>*{visibility:hidden}
+  .tx-head{background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;align-items:center;padding:11px 16px;font-family:var(--mono)}
+  .tx-head .t{font-weight:700;letter-spacing:.24em;font-size:14px}
+  .tx-head .no{font-size:11px;opacity:.72;letter-spacing:.08em}
+  .tx-rows{padding:6px 16px 0}
+  .row{
+    display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:10px;
+    padding:9px 8px;margin:0 -8px;border-bottom:1px solid var(--faint);
+    transition:background .25s,color .25s,box-shadow .25s;
+  }
+  .row:last-child{border-bottom:none}
+  .row.read{background:var(--faint);box-shadow:inset 4px 0 0 var(--ink)}
+  .row.reading{background:var(--ink);color:var(--paper);box-shadow:inset 4px 0 0 var(--ink)}
+  .row.reading .k{color:var(--paper);opacity:.72}
+  .row.ok-row{background:var(--ok-bg);box-shadow:inset 4px 0 0 var(--ok)}
+  .row.ng-row{background:var(--ng-bg);box-shadow:inset 4px 0 0 var(--ng)}
+  .k{font-family:var(--mono);font-size:12px;color:var(--sub)}
+  .v{font-family:var(--mono);font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px;min-width:0}
+  .select-wrap{position:relative;display:inline-block}
+  .select-btn{
+    width:72px;height:38px;display:flex;align-items:center;justify-content:space-between;
+    border:1.5px solid var(--line);border-radius:2px;background:var(--paper);
+    font-family:var(--mono);font-weight:700;font-size:15px;padding:0 10px 0 14px;
+  }
+  .select-btn:hover:not(:disabled){background:var(--faint)}
+  .select-btn:disabled{opacity:.55}
+  .select-btn .caret{font-size:11px;color:var(--sub)}
+  .select-menu{
+    position:absolute;top:calc(100% + 5px);left:0;z-index:12;width:72px;
+    background:var(--paper);border:1.5px solid var(--line);border-radius:2px;
+    box-shadow:4px 4px 0 var(--line);padding:3px;display:none;
+  }
+  .select-wrap.open .select-menu{display:block}
+  .select-menu button{
+    display:block;width:100%;height:34px;min-height:34px;border:none;background:transparent;
+    font-family:var(--mono);font-weight:700;font-size:15px;text-align:left;padding:0 11px;
+  }
+  .select-menu button:hover:not(:disabled){background:var(--faint)}
+  .select-menu button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+  .row.reading .select-btn{border-color:var(--paper);background:transparent;color:var(--paper)}
+  .row.reading .select-btn .caret{color:var(--paper);opacity:.72}
+  /* The amount field takes the row's remaining width and its type shrinks
+     as digits are added (see fitAmount), so even 100,000,000 stays inside
+     the ticket instead of pushing the unit out. */
+  .amount{width:100%}
+  .amount input{flex:1 1 auto;min-width:0;width:96px;height:38px;border:1.5px solid var(--line);border-radius:2px;background:var(--paper);font-family:var(--mono);font-weight:700;font-size:17px;padding:2px 8px;text-align:right}
+  .amount input:disabled{opacity:.75}
+  .amount .unit{font-size:12px;color:var(--sub);font-family:var(--sans);font-weight:400;white-space:nowrap}
+  .row.reading .amount input{background:transparent;color:var(--paper);border-color:var(--paper)}
+  .row.reading .amount .unit{color:var(--paper);opacity:.72}
+
+  .sig-button{
+    width:100%;min-height:50px;display:flex;align-items:center;gap:12px;text-align:left;
+    background:transparent;border:1.5px dashed var(--sub);border-radius:2px;padding:7px 10px;
+  }
+  .sig-button:hover:not(:disabled){border-color:var(--line);background:var(--faint)}
+  .sig-button:disabled{opacity:.8}
+  .tx.signed .sig-button{border-style:solid;border-color:var(--line)}
+  .sig-line{flex:1;min-width:42px;border-bottom:1.5px solid var(--hair);min-height:30px;display:flex;align-items:flex-end;padding-bottom:1px}
+  .sig-name{font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:.06em;opacity:0;transform:translateY(3px);transition:opacity .45s,transform .45s}
+  .tx.signed .sig-name{opacity:1;transform:none}
+  .sig-state{font-size:12px;color:var(--sub);white-space:nowrap;text-align:right;line-height:1.25}
+  .tx.signed .sig-state{color:var(--ok);font-weight:700}
+  .warn{margin:10px 16px 0;font-size:13px;color:var(--ng);display:none}
+  .warn.show{display:block}
+  .stamp{
+    position:absolute;right:16px;bottom:66px;border:2.5px solid var(--ng);color:var(--ng);
+    background:var(--paper);font-family:var(--mono);font-weight:700;letter-spacing:.14em;
+    font-size:16px;padding:5px 13px;transform:rotate(-8deg) scale(1.65);
+    opacity:0;visibility:hidden;pointer-events:none;border-radius:2px;z-index:3;
+  }
+  .stamp.show{opacity:1;visibility:visible;transform:rotate(-8deg) scale(1);transition:transform .2s ease-in,opacity .2s}
+  .stamp.ok-stamp{border-color:var(--ok);color:var(--ok)}
+
+  .send-btn{
+    margin-top:24px;width:100%;padding:16px 18px;font-size:16px;font-weight:700;
+    letter-spacing:.05em;border-radius:2px;border:1.5px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;
+    background:var(--ink);color:var(--paper);
+  }
+  .send-btn:hover:not(:disabled){opacity:.86}
+  .send-btn:disabled{background:var(--faint);color:var(--sub);border-color:var(--hair)}
+  .send-btn .arrow{font-family:var(--mono);font-size:19px}
+  /* The next ticket arrives on its own once the previous one is in history. */
+  .tx.arrive{animation:tx-arrive .55s ease both}
+  @keyframes tx-arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* ---------- mode switch ---------- */
+  .mode-bar{
+    max-width:1320px;margin:0 auto 16px;display:flex;justify-content:flex-end;
+  }
+  .mode-switch{display:inline-flex;border:1.5px solid var(--line);border-radius:2px;overflow:hidden;background:var(--paper)}
+  .mode-btn{
+    min-height:34px;padding:6px 16px;border:none;background:transparent;
+    font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:.1em;color:var(--sub);
+  }
+  .mode-btn + .mode-btn{border-left:1.5px solid var(--line)}
+  .mode-btn.active{background:var(--ink);color:var(--paper)}
+  .mode-btn:disabled{opacity:.45}
+
+  /* ---------- MPC: two halves of one signature, Dynamic and the bank
+     as actors on the signing path between ticket and network ---------- */
+  .mpc-sig-button{
+    display:block;width:100%;text-align:left;background:transparent;
+    border:none;padding:0;
+  }
+  .mpc-sig-button:disabled{opacity:1}
+  /* One signature, split in two: each half is one KeyShare. Empty is a
+     hollow dashed half; filled turns solid ink with the name in it. */
+  .sig-halves{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .sig-half{
+    border:1.5px dashed var(--sub);border-radius:2px;padding:6px 8px 5px;
+    min-height:66px;display:flex;flex-direction:column;justify-content:space-between;
+    transition:background .35s,color .35s,border-color .35s;
+  }
+  .sig-half .half-who{font-size:10.5px;color:var(--sub);white-space:nowrap;line-height:1.2}
+  .sig-half .half-name{
+    font-family:var(--mono);font-size:19px;font-weight:700;line-height:1.15;
+    border-bottom:1.5px solid var(--hair);min-height:24px;
+    opacity:0;transform:translateY(3px);transition:opacity .45s,transform .45s;
+    white-space:nowrap;
+  }
+  .sig-half.half-dynamic .half-name{font-size:13.5px;padding-top:5px}
+  .sig-half .half-state{font-size:11px;color:var(--sub);line-height:1.2}
+  .sig-half.filled{background:var(--ink);color:var(--paper);border-style:solid;border-color:var(--ink)}
+  .sig-half.filled .half-who{color:var(--paper);opacity:.72}
+  .sig-half.filled .half-name{opacity:1;transform:none;border-bottom-color:var(--paper)}
+  .sig-half.filled .half-state{color:var(--paper);font-weight:700}
+  .sig-half.rejected{border-color:var(--ng)}
+  .sig-half.rejected .half-state{color:var(--ng);font-weight:700}
+  .mpc-sig-action{
+    display:block;text-align:right;font-size:13px;font-weight:700;
+    padding-top:6px;min-height:24px;
+  }
+  .mpc-sig-action.dim{font-weight:400;color:var(--sub);font-size:12px}
+  .mpc-sig-action.ok{color:var(--ok)}
+  .mpc-sig-action.ng{color:var(--ng);font-size:12px}
+
+  /* Actors column (MPC only): Dynamic top-aligned with the ticket and the
+     landing slot; the bank directly below it, so the confirmation round
+     trip is one vertical channel. The bank's centre sits level with the
+     ticket's amount/signature rows it is checking. */
+  .actors{display:none}
+  /* The ticket-to-actors channel is wider than the actors-to-network
+     gap: the extra 18px is where the request/return wire labels sit.
+     The actors track carries that 18px as margin, so the boxes
+     themselves stay 212px and the network keeps its width. */
+  .app[data-mode="mpc"] .stage{
+    max-width:1394px;grid-template-columns:324px 230px minmax(0,1fr);gap:44px;
+  }
+  .app[data-mode="mpc"] .mode-bar{max-width:1394px}
+  .app[data-mode="mpc"] .actors{
+    display:flex;flex-direction:column;padding-top:36px;position:relative;z-index:1;
+    margin-left:18px;
+  }
+  .actor{
+    background:var(--paper);border:1.5px solid var(--hair);border-radius:2px;
+    padding:14px 16px;min-height:136px;display:flex;flex-direction:column;
+    transition:border-color .3s,box-shadow .3s,opacity .4s,background .3s;
+  }
+  .actor.active{border-color:var(--line);box-shadow:5px 5px 0 var(--line)}
+  .actor.dim{opacity:.42}
+  .actor-name{font-family:var(--mono);font-weight:700;font-size:19px;letter-spacing:.04em;line-height:1.1}
+  .actor-status{margin-top:auto;font-size:13.5px;color:var(--sub);line-height:1.35}
+  .actor.active .actor-status{color:var(--ink);font-weight:600}
+  .actor-status.ok{color:var(--ok);font-weight:700;font-size:17px;font-family:var(--mono)}
+  .actor-status.ng{color:var(--ng);font-weight:700;font-size:17px;font-family:var(--mono)}
+  .actor-gap{height:72px}
+  /* While signing is under way the network waits: dim it so the eye stays
+     on ticket, Dynamic and bank until the ticket actually leaves. */
+  .network{transition:box-shadow .4s,opacity .45s}
+  .stage.mpc-focus .network{opacity:.45}
+  .stage.mpc-focus .actors{opacity:1}
+  .app[data-mode="mpc"] .network{
+    grid-template-columns:minmax(0,364fr) minmax(0,276fr);column-gap:44px;
+  }
+  .app[data-mode="mpc"] .landing{min-height:388px}
+
+  .tx-fly{position:absolute;z-index:30;margin:0;pointer-events:none;box-shadow:10px 12px 0 rgba(0,0,0,.22);transform-origin:center}
+  .tx-fly button:disabled,.tx-fly input:disabled{opacity:1}
+
+  /* causal wires */
+  .wires{position:absolute;inset:0;width:100%;height:100%;z-index:20;pointer-events:none;overflow:hidden;transition:opacity .45s}
+  .wires.fade{opacity:0}
+  /* Only the wire itself is stroked. The marker paths inside <defs> must
+     not inherit this: a black stroke around the filled arrowhead made
+     the red/green head read as a small coloured arrow on a black one. */
+  .wires path.wire{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .wires path.ok-line{stroke:var(--ok)}
+  .wires path.ng-line{stroke:var(--ng)}
+  .wires marker path{stroke:none}
+  .wires .wire,.wires .wire-dot{transition:opacity .45s}
+  .wires .wire-dot{fill:var(--ink)}
+  .wires .wire-dot.ok-dot{fill:var(--ok)}
+  .wires .wire-dot.ng-dot{fill:var(--ng)}
+  .wires .marker-ink{fill:var(--ink)}
+  .wires .marker-ok{fill:var(--ok)}
+  .wires .marker-ng{fill:var(--ng)}
+  .wires .wire-label{
+    font-family:var(--sans);font-size:14px;font-weight:700;fill:var(--ink);
+    paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;
+    transition:opacity .4s;
+  }
+  .wires .wire-label.verdict{font-family:var(--mono);font-size:18px;font-weight:700}
+  .wires .wire-label.ok-label{fill:var(--ok)}
+  .wires .wire-label.ng-label{fill:var(--ng)}
+
+  /* ---------- network ---------- */
+  /* Spacing scale inside the network: 54px wire channels between the
+     processing steps, 20px between bands, 28px frame padding (36px at the
+     top, which is the status line's band). Every gap is one of these. */
+  .network{
+    background:var(--net);border:2px solid var(--line);border-radius:2px;
+    padding:36px 28px 16px;display:grid;row-gap:20px;
+    transition:box-shadow .4s;
+  }
+  /* Z字: ticket slot and allowlist top-right, accounts below them,
+     history under the accounts. The extra 24px above the accounts is the
+     two execution-wire lanes. */
+  .network{
+    grid-template-columns:minmax(0,466fr) minmax(0,370fr);
+    column-gap:56px;
+    grid-template-areas:"landing allow" "accounts accounts" "history history";
+  }
+  /* The dashed slot is where the sent ticket lands; outlining it makes
+     the reserved space read as a place, not a gap. */
+  .landing{
+    grid-area:landing;position:relative;min-height:348px;
+    border:1.5px dashed var(--hair);border-radius:2px;
+  }
+  .allow{grid-area:allow}
+  .accounts{grid-area:accounts;transition:opacity .4s}
+  .history{grid-area:history}
+  .accounts{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px;
+  }
+  .acct-box{min-height:104px}
+  .network.receiving{box-shadow:inset 0 0 0 3px var(--faint)}
+  .net-name{
+    position:absolute;top:-13px;left:26px;background:var(--bg);padding:0 12px;
+    font-family:var(--mono);font-weight:700;font-size:17px;letter-spacing:.28em;white-space:nowrap;
+  }
+  .net-status{
+    position:absolute;top:15px;right:24px;font-family:var(--mono);
+    font-size:12.5px;letter-spacing:.08em;color:var(--sub);min-height:17px;text-align:right;
+  }
+
+  /* Account boxes are buttons: pressing one toggles its allowlist
+     registration, so an account that has left the list can be put back
+     from here. The hover shadow is the only affordance shown. */
+  .acct-box{
+    position:relative;background:var(--paper);border:1.5px solid var(--line);border-radius:2px;
+    padding:14px 18px;display:flex;flex-direction:column;justify-content:center;
+    text-align:left;width:100%;
+    transition:border-color .35s,background .35s,box-shadow .35s;
+  }
+  .acct-box:hover:not(:disabled){box-shadow:4px 4px 0 var(--line)}
+  /* Plain mode account boxes are displays, not controls. */
+  .acct-box.static:hover{box-shadow:none}
+  .acct-box:disabled{color:inherit}
+  /* Not on the allowlist: dashed frame and a small ＋ in the corner say
+     pressing the box adds it. Registered boxes stay plain solid. */
+  .acct-box.unregistered{border-style:dashed;border-color:var(--sub)}
+  .add-mark{
+    position:absolute;top:14px;right:15px;width:24px;height:24px;
+    display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--sub);border-radius:2px;background:var(--paper);
+    font-family:var(--mono);font-weight:700;font-size:16px;line-height:1;color:var(--sub);
+    opacity:0;transition:opacity .3s,background .25s,color .25s,border-color .25s;
+    pointer-events:none;
+  }
+  .acct-box.unregistered .add-mark{opacity:1}
+  .acct-box.unregistered:hover:not(:disabled) .add-mark{
+    background:var(--ok-bg);border-color:var(--ok);color:var(--ok);
+  }
+  .acct-box .name{display:block;font-family:var(--mono);font-weight:700;font-size:24px;line-height:1}
+  .acct-box .bal{
+    display:block;
+    font-family:var(--mono);font-weight:700;font-size:clamp(28px,2.6vw,38px);
+    font-variant-numeric:tabular-nums;line-height:1.15;margin-top:9px;
+  }
+  .acct-box.executing{box-shadow:inset 0 0 0 2px var(--line)}
+  .acct-box.changed{border-color:var(--ok);background:var(--ok-bg)}
+  .acct-box.changed .bal{color:var(--ok)}
+  .acct-box.unchanged{border-style:dashed;border-color:var(--sub)}
+  .delta{
+    position:absolute;top:14px;right:15px;font-family:var(--mono);font-weight:700;font-size:16px;
+    background:var(--ink);color:var(--paper);padding:4px 9px;border-radius:2px;
+    opacity:0;transform:translateY(5px);transition:opacity .35s,transform .35s;pointer-events:none;
+  }
+  .delta.show{opacity:1;transform:none}
+
+  /* Centred on the ticket slot's centre line. */
+  .allow{
+    align-self:center;border:1.5px solid var(--line);border-radius:2px;background:var(--paper);
+    padding:15px 16px 17px;transition:opacity .4s,border-color .35s,background .35s,box-shadow .35s;
+  }
+  .allow.checking{box-shadow:0 0 0 3px var(--faint)}
+  .allow.found{border-color:var(--ok);background:var(--ok-bg)}
+  .allow.not-found{border-color:var(--ng);background:var(--ng-bg)}
+  .allow-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .allow-head h2{font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:.12em;margin:0;white-space:nowrap}
+  .allow-list{list-style:none;margin:14px 0 0;padding:0;display:flex;gap:10px;min-height:44px}
+  /* Fixed slot width: a chip keeps its size whether one or three
+     accounts are registered, and a removed chip simply leaves the row. */
+  .allow-list li{
+    flex:0 0 calc((100% - 20px)/3);text-align:center;
+    font-family:var(--mono);font-weight:700;font-size:19px;line-height:1;
+    border:1.5px solid var(--line);border-radius:2px;background:var(--paper);
+    transition:background .3s,color .3s,border-color .3s,opacity .3s,transform .3s;
+  }
+  /* A chip is a button: pressing it deregisters that account. The ×
+     appears on hover only, so the resting list stays plain. */
+  .allow-chip{
+    position:relative;width:100%;min-height:44px;padding:11px 6px;
+    background:transparent;border:none;font:inherit;color:inherit;
+  }
+  .allow-chip::after{
+    content:"×";position:absolute;right:8px;top:50%;transform:translateY(-52%);
+    font-size:15px;font-weight:400;opacity:0;transition:opacity .2s;
+  }
+  .allow-chip:hover:not(:disabled){background:var(--ng-bg);color:var(--ng)}
+  .allow-chip:hover:not(:disabled)::after{opacity:1}
+  .allow-chip:disabled{color:inherit}
+  .allow-list li.scan{background:var(--ink);color:var(--paper)}
+  .allow-list li.hit{border-color:var(--ok);background:var(--ok);color:#fff}
+  .allow-list li.added{animation:added .7s ease}
+  @keyframes added{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Height reserved for two rows of five entries, so recording a result
+     never pushes the frame taller mid-demo. */
+  .history{border-top:1.5px solid var(--line);padding-top:12px;min-height:128px;transition:opacity .4s}
+  .history h2{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.2em;margin:0 0 10px;color:var(--sub)}
+  .history-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:9px}
+  .history-item{
+    display:flex;align-items:center;flex-wrap:wrap;max-width:100%;gap:10px;background:var(--paper);
+    border:1.5px solid var(--line);border-radius:2px;padding:8px 11px;
+    font-family:var(--mono);font-size:13.5px;white-space:nowrap;
+    transition:opacity .5s,transform .5s;
+  }
+  .history-item.pending{opacity:0;transform:translateY(9px)}
+  .history-item .no{color:var(--sub);font-size:11.5px}
+  .history-item .route{font-weight:700}
+  .history-item .verdict{font-weight:700;letter-spacing:.08em}
+  .history-item .verdict.ok{color:var(--ok)}
+  .history-item .verdict.ng{color:var(--ng)}
+  .history-item a{color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:1px;font-size:12.5px}
+  .history-item a:hover{opacity:.62}
+
+  .stage.focus-allow .accounts{opacity:.42}
+  .stage.focus-exec .allow,.stage.focus-exec .history{opacity:.45}
+
+  @media (max-width:1180px){
+    .app[data-mode="mpc"] .stage{grid-template-columns:1fr;gap:24px}
+    .app[data-mode="mpc"] .composer{padding-top:0;width:min(420px,100%)}
+    .app[data-mode="mpc"] .actors{padding-top:0;width:min(420px,100%);margin-left:0}
+    .app[data-mode="mpc"] .network{grid-template-columns:minmax(0,466fr) minmax(0,370fr);column-gap:56px}
+    .stage{grid-template-columns:320px minmax(0,1fr);gap:22px}
+    .network{padding:36px 20px 16px}
+    .network{column-gap:44px}
+    .accounts{gap:12px}
+    .allow{padding:14px}
+    .allow-head{gap:8px}
+    .allow-head h2{font-size:13px;letter-spacing:.06em}
+  }
+  /* Below this the composer stacks above the network. */
+  @media (max-width:1020px){
+    .stage{grid-template-columns:1fr;gap:24px}
+    .composer{padding-top:0;width:min(420px,100%)}
+  }
+  /* Phone width: one column in processing order — ticket slot, allowlist,
+     accounts, history — with the wire lanes kept above the accounts. */
+  @media (max-width:760px){
+    .app{padding:14px 12px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .stage{gap:6px}
+    .network{margin-top:22px;padding:32px 15px 15px;row-gap:16px}
+    .network{
+      grid-template-columns:minmax(0,1fr);
+      grid-template-areas:"landing" "allow" "accounts" "history";
+    }
+    .landing{min-height:330px}
+    .app[data-mode="mpc"] .network{grid-template-columns:minmax(0,1fr);column-gap:0}
+    .app[data-mode="mpc"] .landing{min-height:372px}
+    .actor{min-height:112px}
+    .actor-gap{height:56px}
+    .allow{align-self:stretch;padding:15px 16px 17px}
+    .allow-head{gap:12px}
+    .allow-head h2{font-size:14px;letter-spacing:.12em}
+    .accounts{
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:28px;
+    }
+    .acct-box{min-height:88px}
+    .acct-box{padding:11px}
+    .acct-box .name{font-size:20px}
+    .acct-box .bal{font-size:24px;margin-top:8px}
+    .delta{top:9px;right:8px;font-size:12.5px;padding:3px 6px}
+    .add-mark{top:9px;right:8px;width:21px;height:21px;font-size:14px}
+    .net-name{left:14px;font-size:15px;letter-spacing:.2em}
+    .net-status{right:15px;top:12px;font-size:11.5px;max-width:46%}
+    .history{min-height:0}
+    .row{grid-template-columns:102px minmax(0,1fr)}
+    .select-btn,.select-menu{width:68px}
+    .history-item{gap:8px;font-size:12.5px;padding:7px 9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .allow-list li.added,.tx.arrive{animation:none}
+    .row,.delta,.history-item,.wires{transition:none}
+  }
+
+  /* ---------- static demo chrome ---------- */
+  .mode-bar{justify-content:space-between;align-items:center;gap:16px}
+  .mode-right{display:flex;align-items:center;gap:10px;flex:none}
+  .state-note{
+    font-family:var(--mono);font-size:12px;color:var(--sub);
+    letter-spacing:.04em;min-height:17px;flex:1;min-width:0;
+  }
+  .state-note.error{color:var(--ng)}
+  .state-note a{color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink)}
+  .allow[hidden]{display:none}
+  .history-item .prepared{font-size:11px;color:var(--sub);letter-spacing:.02em}
